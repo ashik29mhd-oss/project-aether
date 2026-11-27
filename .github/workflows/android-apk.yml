@@ -1,0 +1,45 @@
+name: Build PROJECT AETHER Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "PROJECT_AETHER_ANDROID_SOURCE.zip"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Extract Android source
+        run: |
+          test -f PROJECT_AETHER_ANDROID_SOURCE.zip
+          mkdir -p android-source
+          unzip -q PROJECT_AETHER_ANDROID_SOURCE.zip -d android-source
+          test -f android-source/AetherAndroid/settings.gradle.kts
+
+      - name: Build debug APK
+        working-directory: android-source/AetherAndroid
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-aether-debug-apk
+          path: android-source/AetherAndroid/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
